@@ -15,6 +15,7 @@
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 'Segoe UI',system-ui,-apple-system,Roboto,sans-serif}
 .wrap{max-width:60rem;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .hero{background:linear-gradient(120deg,#4338ca,#c026d3 55%,#f97316);color:#fff;padding-block:max(28px,env(safe-area-inset-top,0px)) 34px;border-radius:0 0 30px 30px}
+.hlogo{display:block;width:110px;height:110px;margin-bottom:10px}
 .hero h1{margin:0;font:800 clamp(1.8rem,7vw,3rem)/1.1 'Trebuchet MS','Segoe UI',sans-serif;letter-spacing:.03em;text-transform:uppercase;text-wrap:balance}
 .hero p{margin:.7rem 0 0;max-width:34rem;opacity:.95}
 h2{font:800 .8rem 'Trebuchet MS',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:26px 0 12px}
@@ -28,6 +29,22 @@ h2{font:800 .8rem 'Trebuchet MS',sans-serif;letter-spacing:.1em;text-transform:u
 .btn{display:inline-block;text-align:center;text-decoration:none;font-weight:700;color:#fff;background:var(--c);border-radius:10px;padding:.65rem 1rem}
 .how{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px 16px 6px 34px;margin:0}
 .how li{padding:.45rem 0}
+.pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:10px}
+.pk div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.pk div b{display:block;font:800 1.35rem 'Trebuchet MS',sans-serif;color:#4338ca}
+.pk div span{color:var(--muted);font-size:.85rem}
+.pk div.best{background:linear-gradient(145deg,#fff3b0,#f6c344 55%,#d9962a);border-color:#d9962a;color:#2a1a05}
+.pk div.best b{color:#2a1a05}.pk div.best span{color:#4b3512}
+.free{margin-top:14px;background:linear-gradient(120deg,#4338ca,#c026d3 55%,#f97316);color:#fff;border-radius:16px;padding:14px 16px}
+.free b{display:block;font:800 1.15rem 'Trebuchet MS',sans-serif}
+.free span{font-size:.92rem;opacity:.95}
+.mqb{position:fixed;left:0;right:0;bottom:0;z-index:15;background:linear-gradient(90deg,#4338ca,#c026d3,#f97316);color:#fff;overflow:hidden;white-space:nowrap;padding:6px 0 max(6px,env(safe-area-inset-bottom,0px));font-weight:700;font-size:.85rem}
+.mqb .tr{display:inline-block;padding-left:100%;animation:mqm 26s linear infinite}
+.mqb a{color:#fff;text-decoration:none}
+@keyframes mqm{to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion: reduce){.mqb .tr{animation:none;padding-left:12px}}
+body{padding-bottom:34px}
+.wa.call{background:#4338ca;margin-left:0;margin-top:10px}
 .wa{display:inline-block;margin-top:14px;background:#128c7e;color:#fff;text-decoration:none;font-weight:700;border-radius:10px;padding:.7rem 1.2rem}
 .foot{text-align:center;color:var(--muted);font-size:.8rem;padding:28px 0 34px}
 .foot b{color:var(--fg);letter-spacing:.06em}
@@ -35,12 +52,17 @@ h2{font:800 .8rem 'Trebuchet MS',sans-serif;letter-spacing:.1em;text-transform:u
 </head>
 <body>
 <div class="hero"><div class="wrap">
+  <img class="hlogo" src="logo.png" alt="Logo" width="110" height="110">
   <h1 id="sName"></h1>
   <p id="sTag"></p>
 </div></div>
 <main class="wrap">
   <h2>Meri apps</h2>
   <div class="apps" id="apps"></div>
+
+  <h2>Packages</h2>
+  <div class="pk" id="pk"></div>
+  <div class="free"><b>Naye updates FREE</b><span>Jab tak aap ka code chal raha hai, naye departments aur calculators members ke liye bilkul free hain.</span></div>
 
   <h2>Access kaise milega</h2>
   <ol class="how">
@@ -50,9 +72,11 @@ h2{font:800 .8rem 'Trebuchet MS',sans-serif;letter-spacing:.1em;text-transform:u
     <li>Code ki muddat (jaise 30 din) khatam ho to naya code le lein.</li>
   </ol>
   <a class="wa" id="wa" hidden target="_blank" rel="noopener">WhatsApp par rabta karein</a>
+  <a class="wa call" id="call" hidden>Call karein</a>
 
   <p class="foot"><b id="fName"></b></p>
 </main>
+<div class="mqb"><div class="tr"><a href="tel:+923062365713">&#128222; WhatsApp / Call: +92 306 2365713</a> &nbsp;&#10022;&nbsp; SMART SPINNING &nbsp;&#10022;&nbsp; IQTADAR HUSSAIN &nbsp;&#10022;&nbsp; Naye updates members ke liye FREE &nbsp;&#10022;&nbsp; <a href="tel:+923062365713">+92 306 2365713</a> &nbsp;&#10022;&nbsp;</div></div>
 <script src="apps.js"></script>
 <script>
 (function(){
@@ -71,7 +95,9 @@ h2{font:800 .8rem 'Trebuchet MS',sans-serif;letter-spacing:.1em;text-transform:u
     var b=el('a','btn','Kholein');b.href=a.path;c.appendChild(b);
     box.appendChild(c);
   });
+  var pk=document.getElementById('pk');(typeof PACKAGES!=='undefined'?PACKAGES:[]).forEach(function(x){var d=el('div',x.best?'best':'');d.appendChild(el('b',null,x.price));d.appendChild(el('span',null,x.name));pk.appendChild(d)});
   if(SITE.whatsapp){var w=document.getElementById('wa');w.hidden=false;w.href='https://wa.me/'+encodeURIComponent(SITE.whatsapp)+'?text='+encodeURIComponent('Salam, mujhe app ka activation code chahiye.')}
+  if(SITE.whatsapp){var c=document.getElementById('call');c.hidden=false;c.href='tel:+'+SITE.whatsapp;c.textContent='Call: '+(SITE.phone||('+'+SITE.whatsapp))}
 })();
 </script>
 </body>
