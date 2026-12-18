@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IQTADAR HUSSAIN Apps</title>
+<meta name="theme-color" content="#4338ca">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f1ec;--surface:#fff;--fg:#1b1f2a;--muted:#5d6574;--line:#ded9d0}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#12141c;--surface:#1c2030;--fg:#eceef5;--muted:#a2a9ba;--line:#2d3247;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12141c;--surface:#1c2030;--fg:#eceef5;--muted:#a2a9ba;--line:#2d3247;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 'Segoe UI',system-ui,-apple-system,Roboto,sans-serif}
+.wrap{max-width:60rem;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hero{background:linear-gradient(120deg,#4338ca,#c026d3 55%,#f97316);color:#fff;padding-block:max(28px,env(safe-area-inset-top,0px)) 34px;border-radius:0 0 30px 30px}
+.hero h1{margin:0;font:800 clamp(1.8rem,7vw,3rem)/1.1 'Trebuchet MS','Segoe UI',sans-serif;letter-spacing:.03em;text-transform:uppercase;text-wrap:balance}
+.hero p{margin:.7rem 0 0;max-width:34rem;opacity:.95}
+h2{font:800 .8rem 'Trebuchet MS',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:26px 0 12px}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));gap:14px}
+.app{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:16px;padding:16px;min-width:0}
+.app .top{display:flex;gap:12px;align-items:center}
+.app img{width:56px;height:56px;border-radius:14px;flex:none}
+.app h3{margin:0;font:700 1.2rem 'Trebuchet MS',sans-serif}
+.app p{margin:0;color:var(--muted);font-size:.93rem;flex:1}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:.1rem .6rem;margin-top:3px}
+.btn{display:inline-block;text-align:center;text-decoration:none;font-weight:700;color:#fff;background:var(--c);border-radius:10px;padding:.65rem 1rem}
+.how{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px 16px 6px 34px;margin:0}
+.how li{padding:.45rem 0}
+.wa{display:inline-block;margin-top:14px;background:#128c7e;color:#fff;text-decoration:none;font-weight:700;border-radius:10px;padding:.7rem 1.2rem}
+.foot{text-align:center;color:var(--muted);font-size:.8rem;padding:28px 0 34px}
+.foot b{color:var(--fg);letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div class="hero"><div class="wrap">
+  <h1 id="sName"></h1>
+  <p id="sTag"></p>
+</div></div>
+<main class="wrap">
+  <h2>Meri apps</h2>
+  <div class="apps" id="apps"></div>
+
+  <h2>Access kaise milega</h2>
+  <ol class="how">
+    <li>App kholein, aap ko apna <b>Device ID</b> nazar aayega.</li>
+    <li>Woh ID mujhe bhejein aur payment tay karein.</li>
+    <li>Main aap ko <b>activation code</b> dunga, usay app mein daal dein.</li>
+    <li>Code ki muddat (jaise 30 din) khatam ho to naya code le lein.</li>
+  </ol>
+  <a class="wa" id="wa" hidden target="_blank" rel="noopener">WhatsApp par rabta karein</a>
+
+  <p class="foot"><b id="fName"></b></p>
+</main>
+<script src="apps.js"></script>
+<script>
+(function(){
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  document.getElementById('sName').textContent=SITE.name;
+  document.getElementById('sTag').textContent=SITE.tagline;
+  document.getElementById('fName').textContent=SITE.name;
+  var box=document.getElementById('apps');
+  APPS.forEach(function(a){
+    var c=el('div','app');c.style.setProperty('--c',a.color||'#4338ca');
+    var top=el('div','top');
+    if(a.icon){var im=el('img');im.src=a.icon;im.alt='';top.appendChild(im)}
+    var t=el('div');t.appendChild(el('h3',null,a.name));if(a.tag)t.appendChild(el('span','tag',a.tag));
+    top.appendChild(t);c.appendChild(top);
+    c.appendChild(el('p',null,a.desc));
+    var b=el('a','btn','Kholein');b.href=a.path;c.appendChild(b);
+    box.appendChild(c);
+  });
+  if(SITE.whatsapp){var w=document.getElementById('wa');w.hidden=false;w.href='https://wa.me/'+encodeURIComponent(SITE.whatsapp)+'?text='+encodeURIComponent('Salam, mujhe app ka activation code chahiye.')}
+})();
+</script>
+</body>
+</html>

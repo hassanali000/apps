@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Spinning</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4338ca">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{
+  --bg:#f4f1ec; --surface:#ffffff; --fg:#1b1f2a; --muted:#5d6574; --line:#ded9d0; --chip:#ebe6dd;
+  --font-head:'Trebuchet MS','Segoe UI',system-ui,sans-serif;
+  --font-body:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+  --dc:#4f46e5;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12141c; --surface:#1c2030; --fg:#eceef5; --muted:#a2a9ba; --line:#2d3247; --chip:#262b3e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12141c; --surface:#1c2030; --fg:#eceef5; --muted:#a2a9ba; --line:#2d3247; --chip:#262b3e; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.55}
+[hidden]{display:none!important}
+.wrap{max-width:62rem;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--font-head);margin:0;text-wrap:balance}
+p{margin:0 0 .75rem}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--dc);outline-offset:2px}
+
+/* hero */
+.hero{background:linear-gradient(120deg,#4338ca 0%,#c026d3 52%,#f97316 100%);color:#fff;padding-block:max(22px,env(safe-area-inset-top,0px)) 26px;border-radius:0 0 28px 28px}
+.hero h1{font-size:clamp(2rem,8vw,3.4rem);letter-spacing:.02em;line-height:1.05;text-transform:uppercase}
+.hero .by{display:inline-flex;align-items:center;gap:.5rem;margin-top:.7rem;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:.3rem .9rem;font-weight:700;letter-spacing:.08em;font-size:.85rem}
+.hero .by i{font-style:normal;opacity:.85;font-weight:500;letter-spacing:.02em}
+.hero p{margin:.8rem 0 0;max-width:34rem;opacity:.95;font-size:.95rem}
+
+/* home tiles */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-block:22px 40px}
+@media(min-width:560px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:860px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{position:relative;text-align:left;border:0;border-radius:18px;padding:14px 14px 16px;color:#fff;min-height:132px;overflow:hidden;
+  background:linear-gradient(145deg,var(--dc),color-mix(in srgb,var(--dc) 55%,#000));box-shadow:0 6px 16px color-mix(in srgb,var(--dc) 35%,transparent);display:flex;flex-direction:column;justify-content:flex-end}
+.tile:active{transform:scale(.98)}
+.tile .no{position:absolute;top:10px;right:12px;font:800 1.5rem var(--font-head);opacity:.35}
+.tile .ico{position:absolute;top:10px;left:12px;font-size:2rem;line-height:1}
+.tile b{display:block;font:700 1.12rem var(--font-head);line-height:1.15}
+.tile span{font-size:.78rem;opacity:.9}
+
+/* department page */
+.dhead{background:linear-gradient(145deg,var(--dc),color-mix(in srgb,var(--dc) 55%,#000));color:#fff;padding-block:max(14px,env(safe-area-inset-top,0px)) 16px;border-radius:0 0 24px 24px}
+.back{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:.3rem .9rem;font-weight:600;margin-bottom:.6rem}
+.dhead h2{font-size:clamp(1.6rem,6vw,2.3rem);display:flex;align-items:center;gap:.6rem}
+.dhead h2 .ico{font-size:1.9rem}
+.dhead p{margin:.4rem 0 0;opacity:.95;font-size:.95rem;max-width:40rem}
+.stabs{position:sticky;top:0;z-index:5;background:var(--bg);padding-block:10px;display:flex;gap:8px}
+.stabs button{flex:1;border:2px solid var(--line);background:var(--surface);color:var(--fg);border-radius:12px;padding:.6rem;font-weight:700}
+.stabs button[aria-selected="true"]{background:var(--dc);border-color:var(--dc);color:#fff}
+main{padding-bottom:3rem}
+.sec{margin:1.1rem 0 .5rem;font:800 .8rem var(--font-head);letter-spacing:.1em;text-transform:uppercase;color:var(--dc)}
+.flow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:0 0 .5rem;padding:0;list-style:none;font-size:.88rem}
+.flow li{background:var(--chip);border-radius:8px;padding:.3rem .6rem;border-left:4px solid var(--dc)}
+.flow li+li::before{content:"→ ";color:var(--dc);font-weight:700}
+.about{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--dc);border-radius:12px;padding:.9rem 1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:.7rem}
+.part{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--dc);border-radius:12px;padding:.8rem 1rem;min-width:0}
+.part h3{font-size:1.02rem;margin-bottom:.2rem}
+.part p{margin:0;font-size:.92rem;color:var(--muted)}
+.tips{margin:0;padding:0;list-style:none;display:grid;gap:.5rem}
+.tips li{background:color-mix(in srgb,var(--dc) 10%,var(--surface));border:1px solid var(--line);border-radius:10px;padding:.6rem .8rem .6rem 2.2rem;position:relative;font-size:.93rem}
+.tips li::before{content:"✔";position:absolute;left:.8rem;color:var(--dc);font-weight:800}
+
+/* calculators */
+.calc{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--dc);border-radius:12px;padding:1rem;margin-bottom:1rem;min-width:0}
+.calc h3{font-size:1.08rem;margin-bottom:.3rem}
+.calc .formula{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.83rem;color:var(--muted);margin-bottom:.75rem;overflow-x:auto}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.6rem;margin-bottom:.75rem}
+label{display:flex;flex-direction:column;gap:.2rem;font-size:.85rem;color:var(--muted);min-width:0}
+input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.55rem .6rem;width:100%;font-variant-numeric:tabular-nums}
+.out{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;font-variant-numeric:tabular-nums}
+.out div{min-width:0}
+.out b{display:block;font:800 1.5rem var(--font-head);color:var(--dc)}
+.out span{font-size:.8rem;color:var(--muted)}
+.note{font-size:.85rem;color:var(--muted)}
+.btn{font-weight:700;background:var(--dc);color:#fff;border:0;border-radius:8px;padding:.5rem 1rem}
+.btn.small{font-size:.85rem}
+#inst{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:3px solid #c026d3;padding:10px max(16px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 -6px 18px rgba(0,0,0,.18)}
+#inst p{margin:0;flex:1 1 12rem;font-size:.88rem}
+#inst button{border:0;border-radius:8px;padding:.55rem 1rem;font-weight:700;background:#c026d3;color:#fff}
+#inst .x{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.foot{text-align:center;color:var(--muted);font-size:.8rem;padding:0 0 28px}
+.foot b{color:var(--fg);letter-spacing:.06em}
+
+#lock{max-width:440px;margin:0 auto;padding:max(24px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
+#lock h1{font-family:var(--font-head);font-size:1.5rem;margin:.6em 0 .2em}
+#lock .box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+#lock .lbl{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#lock .did{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.35rem;font-weight:700;margin:6px 0 10px;word-break:break-all;user-select:all}
+#lock input{width:100%;box-sizing:border-box;font:inherit;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.15rem;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);text-transform:uppercase}
+#lock button{font:inherit;font-weight:600;padding:12px 16px;border-radius:8px;border:0;background:var(--accent);color:var(--accent-ink);margin-top:10px;width:100%}
+#lock button.alt{background:transparent;color:var(--fg);border:1px solid var(--line);margin-top:0;width:auto;padding:8px 14px}
+#lock .err{color:var(--accent);min-height:1.4em;margin:8px 0 0;font-size:.9rem}
+</style>
+</head>
+<body>
+<div id="lock" hidden>
+<h1>Smart Spinning</h1><p class="sub"><b>IQTADAR HUSSAIN</b></p>
+<p class="sub">Yeh app sirf us device par chalti hai jis ke liye admin ne code diya ho.</p>
+<div class="box"><div class="lbl">Step 1 &middot; Aap ka Device ID</div>
+<div class="did" id="lockId">...</div>
+<button class="alt" id="lockCopy" type="button">Copy ID</button>
+<p class="note">Yeh ID admin ko bhejein.</p></div>
+<div class="box"><div class="lbl">Step 2 &middot; Admin se mila code</div>
+<input id="lockCode" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+<button id="lockGo" type="button">Activate</button>
+<p class="err" id="lockErr" role="alert"></p></div>
+</div>
+<div id="app" hidden>
+
+<div id="home">
+  <div class="hero"><div class="wrap">
+    <h1>Smart Spinning</h1>
+    <div class="by"><i>by</i> IQTADAR HUSSAIN</div>
+    <p>Mixing se Packing tak, har department ki maloomat aur calculators ek jagah.</p>
+  </div></div>
+  <main class="wrap">
+    <div class="tiles" id="tiles"></div>
+    <p class="foot">Smart Spinning &middot; <b>IQTADAR HUSSAIN</b></p>
+  </main>
+</div>
+
+<div id="dept" hidden>
+  <div class="dhead"><div class="wrap">
+    <button class="back" id="back" type="button">&larr; Departments</button>
+    <h2><span class="ico" id="dIco"></span><span id="dName"></span></h2>
+    <p id="dAbout"></p>
+  </div></div>
+  <div class="wrap">
+    <div class="stabs" role="tablist">
+      <button role="tab" id="tInfo" type="button">Information</button>
+      <button role="tab" id="tCalc" type="button">Calculators</button>
+    </div>
+    <main>
+      <div id="paneInfo">
+        <div class="sec">Process ka rasta</div><ol class="flow" id="dFlow"></ol>
+        <div class="sec">Kaam kya hai</div><div class="about" id="dWork"></div>
+        <div class="sec">Parts / hisse aur unka kaam</div><div class="grid" id="dParts"></div>
+        <div class="sec">Zaroori baatein</div><ul class="tips" id="dTips"></ul>
+      </div>
+      <div id="paneCalc" hidden>
+        <div id="genCalc"></div>
+        <div id="ringCalc" hidden>
+
+
+  <div class="calc" id="c-draft">
+    <h3>Total draft</h3>
+    <div class="fields">
+      <label>Yarn count (Ne)<input placeholder="likhein" id="d-out" type="number" step="any"></label>
+      <label>Roving hank<input placeholder="likhein" id="d-in" type="number" step="any"></label>
+      <label>Factor<input placeholder="likhein" id="d-k" type="number" step="any"></label>
+    </div>
+    <div class="out">
+      <div><b id="d-res">-</b><span>Total draft</span></div>
+      <div><b id="d-base">-</b><span>Draft (factor ke baghair)</span></div>
+    </div>
+    </div>
+
+  <div class="calc" id="c-twist">
+    <h3>Twist (TPI) aur Twist Multiplier</h3>
+    <div class="fields">
+      <label>Yarn count (Ne)<input placeholder="likhein" id="t-ne" type="number" step="any"></label>
+      <label>Twist multiplier (TM)<input placeholder="likhein" id="t-tm" type="number" step="any"></label>
+      <label>TPI (TM nikalne ke liye)<input placeholder="likhein" id="t-tpi-in" type="number" step="any"></label>
+    </div>
+    <div class="out">
+      <div><b id="t-tpi">-</b><span>TPI (TM se)</span></div>
+      <div><b id="t-tm-out">-</b><span>TM (TPI se)</span></div>
+    </div>
+    </div>
+
+  <div class="calc" id="c-speed">
+    <h3>Front roller speed</h3>
+    <div class="fields">
+      <label>Spindle speed (rpm)<input placeholder="likhein" id="s-rpm" type="number" step="any"></label>
+      <label>TPI<input placeholder="likhein" id="s-tpi" type="number" step="any"></label>
+      <label>Front roller dia (inch)<input placeholder="likhein" id="s-dia" type="number" step="any"></label>
+    </div>
+    <div class="out">
+      <div><b id="s-del">-</b><span>Delivery (inch/min)</span></div>
+      <div><b id="s-fr">-</b><span>Front roller rpm</span></div>
+    </div>
+  </div>
+
+  <div class="calc" id="c-prod">
+    <h3>Production (OPS)</h3>
+    <div class="fields">
+      <label>Spindle speed (rpm)<input placeholder="likhein" id="p-rpm" type="number" step="any"></label>
+      <label>TPI<input placeholder="likhein" id="p-tpi" type="number" step="any"></label>
+      <label>Yarn count (Ne)<input placeholder="likhein" id="p-ne" type="number" step="any"></label>
+      <label>Efficiency (%)<input placeholder="likhein" id="p-eff" type="number" step="any"></label>
+      <label>Total spindles<input placeholder="likhein" id="p-sp" type="number" step="1"></label>
+    </div>
+    <div class="out">
+      <div><b id="p-ops">-</b><span>OPS (oz / spindle / shift)</span></div>
+      <div><b id="p-g">-</b><span>gram / spindle / hour</span></div>
+      <div><b id="p-kg">-</b><span>kg / machine / 24 hr</span></div>
+    </div>
+    </div>
+
+  <div class="calc" id="c-cone">
+    <h3>Bags (shift ke hisaab se)</h3>
+    <div class="fields">
+      <label>OPS<input placeholder="likhein" id="o-ops" type="number" step="any"></label>
+      <label>Machine ke spindles<input placeholder="likhein" id="o-sp" type="number" step="1"></label>
+      <label>Shift ke ghante<select id="o-hrs"><option value="8">8 ghante</option><option value="12">12 ghante</option></select></label>
+      <label>Shift ki tadad<select id="o-shifts"><option value="1">1 shift</option><option value="2">2 shifts</option><option value="3" selected>3 shifts</option></select></label>
+      <label>Ek bag mein cones<input placeholder="likhein" id="o-cpb" type="number" step="any"></label>
+      <label>Ek shift ke bags (khud likhein)<input placeholder="likhein" id="o-own" type="number" step="any" placeholder="khali"></label>
+    </div>
+    <p><button class="btn alt small" id="o-use" type="button">Production calculator se OPS lein</button></p>
+    <div class="out">
+      <div><b id="o-b8">-</b><span>Bags (8 ghante)</span></div>
+      <div><b id="o-bs">-</b><span>Bags (ek shift)</span></div>
+      <div><b id="o-bt">-</b><span>Bags (shifts ka total)</span></div>
+      <div><b id="o-b24">-</b><span>Bags (24 ghante)</span></div>
+      <div><b id="o-cone">-</b><span>Cones (ek shift)</span></div>
+      <div><b id="o-conet">-</b><span>Cones (shifts ka total)</span></div>
+    </div>
+    </div>
+
+  <div class="calc" id="c-ipi">
+    <h3>IPI</h3>
+    <div class="fields">
+      <label>Neps (+200%)<input placeholder="likhein" id="i-n" type="number" step="any"></label>
+      <label>Thick places (+50%)<input placeholder="likhein" id="i-k" type="number" step="any"></label>
+      <label>Thin places (−50%)<input placeholder="likhein" id="i-t" type="number" step="any"></label>
+    </div>
+    <div class="out"><div><b id="i-ipi">-</b><span>IPI (per km)</span></div></div>
+    </div>
+
+  <div class="calc" id="c-len">
+    <h3>Gram se length (meter)</h3>
+    <div class="fields">
+      <label>Count (Ne)<input placeholder="likhein" id="l-ne" type="number" step="any"></label>
+      <label>Gram<input placeholder="likhein" id="l-g" type="number" step="any"></label>
+    </div>
+    <div class="out">
+      <div><b id="l-ans">-</b><span>Answer (0.59 ÷ count)</span></div>
+      <div><b id="l-len">-</b><span>Length (meter)</span></div>
+    </div>
+    </div>
+
+  <div class="calc" id="c-brk">
+    <h3>Yarn breakage</h3>
+    <div class="fields">
+      <label>Total ends (breaks)<input placeholder="likhein" id="b-e" type="number" step="any"></label>
+      <label>Total M/C spindles<input placeholder="likhein" id="b-sp" type="number" step="any"></label>
+      <label>Total minutes<input placeholder="likhein" id="b-min" type="number" step="any"></label>
+    </div>
+    <div class="out"><div><b id="b-res">-</b><span>M/C breakage (per 100 spindles per hour)</span></div></div>
+    </div>
+
+  <div class="calc" id="c-count">
+    <h3>Count conversion</h3>
+    <div class="fields">
+      <label>Value<input placeholder="likhein" id="k-val" type="number" step="any"></label>
+      <label>System
+        <select id="k-sys"><option value="ne">Ne (English)</option><option value="tex">Tex</option><option value="den">Denier</option><option value="nm">Nm (Metric)</option></select>
+      </label>
+    </div>
+    <div class="out">
+      <div><b id="k-ne">-</b><span>Ne</span></div>
+      <div><b id="k-tex">-</b><span>Tex</span></div>
+      <div><b id="k-den">-</b><span>Denier</span></div>
+      <div><b id="k-nm">-</b><span>Nm</span></div>
+    </div>
+  </div>
+        </div>
+      </div>
+      <p class="foot">Smart Spinning &middot; <b>IQTADAR HUSSAIN</b></p>
+    </main>
+  </div>
+</div>
+
+<div id="inst" hidden>
+  <p id="instTxt">Is app ko home screen par icon bana kar app ki tarah chalayein.</p>
+  <button id="instGo" type="button">Install</button><button class="x" id="instX" type="button">Baad mein</button>
+</div>
+
+</div>
+<script>
+//CALC-START
+function draft(roving, yarn){ return yarn/roving; }
+function breakage(ends, spindles, minutes){ return ends*100/spindles*60/minutes; }
+function lenAnswer(ne){ return 0.59/ne; }
+function lengthM(gram, ne){ return gram/lenAnswer(ne); }
+function ipiSum(neps, thick, thin){ return neps+thick+thin; }
+function totalDraft(yarn, roving, k){ return yarn/roving*k; }
+function tpi(ne, tm){ return tm*Math.sqrt(ne); }
+function delivery(rpm, t){ return rpm/t; }
+function frontRpm(del, dia){ return del/(Math.PI*dia); }
+function prodGramPerSpindleHr(rpm, t, ne, effPct){
+  var lb = rpm*60/(t*36*840*ne)*(effPct/100);
+  return lb*453.592;
+}
+function bags8(opsV, sp, ozBag){ return opsV*sp/ozBag; }
+function tmFrom(ne, t){ return t/Math.sqrt(ne); }
+function ops(rpm, t, ne, effPct){ return rpm*0.2540/ne/t*(effPct/100); }
+function toNe(v, sys){
+  if(sys==='ne') return v;
+  if(sys==='tex') return 590.5/v;
+  if(sys==='den') return 5315/v;
+  if(sys==='nm') return v/1.693;
+}
+function fromNe(ne){ return {ne:ne, tex:590.5/ne, den:5315/ne, nm:1.693*ne}; }
+//CALC-END
+
+function $(id){return document.getElementById(id)}
+function fmt(x,d){return isFinite(x)?(+x).toLocaleString('en-US',{maximumFractionDigits:d==null?2:d}):'-'}
+function num(id){return parseFloat($(id).value)}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function z(x){return isNaN(x)?0:x}
+
+var PARTS=[
+ ['Creel','Roving bobbins yahan latakte hain. Roving bina atke ya khichay drafting zone mein jati hai.'],
+ ['Roving guide / traverse','Roving ko roller ki chorai mein ghumata hai taake aprons aur rollers barabar ghisen.'],
+ ['Drafting system','Teen line rollers (back, middle, front). Roving ko khench kar patla karta hai. Ring frame ka sab se ahem hissa.'],
+ ['Top arm / weighting','Top rollers par dabao dalta hai (pressure) taake fibre grip mein rahe.'],
+ ['Apron (top aur bottom)','Middle zone mein fibres ko control karte hain taake floating fibres ulajhein nahi.'],
+ ['Pneumafil / suction tube','Toote hue dhage ko kheench leta hai taake baqi dhagon par asar na pare.'],
+ ['Lappet / thread guide','Dhaga ko spindle ke bilkul upar centre mein rakhta hai. Isi se balloon control hota hai.'],
+ ['Separator / balloon control ring','Balloon ko chhota rakhta hai aur paas ke spindles ke dhagon ko aapas mein takrane se rokta hai.'],
+ ['Traveller','Chhota sa C shape ka clip jo ring par ghoomta hai. Dhaga ghumane ke saath twist deta hai aur bobbin par lapetne mein madad karta hai.'],
+ ['Ring','Steel ka circle jis par traveller dorta hai. Ring aur traveller ka sahi match (size, weight) bohat zaroori hai.'],
+ ['Spindle','Tez ghoomne wali rod jis par bobbin charhta hai. Isi ki speed (rpm) se twist banta hai.'],
+ ['Bobbin (cop)','Jis par tayyar yarn lapeta jata hai. Poora bharne par doffing hoti hai.'],
+ ['Ring rail','Upar neeche chalta hai taake yarn bobbin par tah dar tah (layer by layer) sahi shakal mein lapte.'],
+ ['Tin roller / spindle drive','Spindles ko belt (tape) ke zariye chalata hai. Tension kam ho to spindles ki speed gir jati hai.'],
+ ['Headstock / gearbox','Motor, gears aur change wheels yahan hote hain. Draft aur twist ke change gears isi mein.']
+];
+
+// ---- Generic calculators (formulas are standard textbook ones) ----
+var G={
+ ach:{t:'Air changes per hour (hawa ka tabadla)',
+  fl:[['cfm','Hawa ka flow (CFM)'],['l','Hall length (ft)'],['w','Hall width (ft)'],['h','Hall height (ft)']],
+  out:[['Hall volume (ft³)',function(v){return v.l*v.w*v.h},0],['Air changes / hour',function(v){return v.cfm*60/(v.l*v.w*v.h)},1]]},
+ dep:{t:'Wet bulb depression',
+  fl:[['d','Dry bulb (°C)'],['w','Wet bulb (°C)']],
+  out:[['Depression (°C)',function(v){return v.d-v.w},1]]},
+ temp:{t:'Temperature °C / °F',
+  fl:[['c','°C'],['f','°F']],
+  out:[['°C se °F',function(v){return v.c*9/5+32},1],['°F se °C',function(v){return (v.f-32)*5/9},1]]},
+ rcLife:{t:'Cot buffing: baqi buffs',
+  fl:[['n','Naya / pichla diameter (mm)'],['c','Abhi ka diameter (mm)'],['m','Minimum diameter (mm)']],
+  out:[['Ab tak kami (mm)',function(v){return v.n-v.c},2],['Baqi buffs (is kami ke hisaab se)',function(v){return (v.c-v.m)/(v.n-v.c)},1]]},
+ rcCount:{t:'Cots ki tadad',
+  fl:[['sp','Machine ke spindles'],['per','Ek cot par kitne spindles'],['ln','Cot wali rollers ki lines']],
+  out:[['Ek machine ke cots',function(v){return v.sp/v.per*v.ln},0]]},
+ leak:{t:'Air leakage test',
+  fl:[['lt','Load time (second)'],['ut','Unload time (second)']],
+  out:[['Leakage %',function(v){return v.lt/(v.lt+v.ut)*100},1]]},
+ fill:{t:'Receiver bharne ka waqt',
+  fl:[['v','Receiver volume (m³)'],['p1','Shuru pressure P1 (bar)'],['p2','Aakhri pressure P2 (bar)'],['q','Compressor FAD (m³/min)']],
+  out:[['Waqt (minute)',function(v){return v.v*(v.p2-v.p1)/(v.q*1.013)},2]]},
+ press:{t:'Pressure bar / psi',
+  fl:[['b','bar'],['p','psi']],
+  out:[['bar se psi',function(v){return v.b*14.5038},1],['psi se bar',function(v){return v.p/14.5038},2]]},
+ draftHank:{t:'Draft (hank se)',
+  fl:[['db','Doubling (kitne slivers/laps mile)'],['fh','Fed hank (Ne)'],['dh','Delivered hank (Ne)']],
+  out:[['Draft',function(v){return v.db*v.dh/v.fh},2]]},
+ draftSpeed:{t:'Draft (roller speed se)',
+  fl:[['fs','Front roller speed'],['bs','Back roller speed']],
+  out:[['Draft',function(v){return v.fs/v.bs},2]]},
+ hank:{t:'Sliver / roving hank',
+  fl:[['w','Weight (gram)'],['l','Length (meter)']],
+  out:[['gram / meter',function(v){return v.w/v.l},4],['Hank (Ne)',function(v){return 0.5905/(v.w/v.l)},4],['Tex',function(v){return v.w/v.l*1000},1],['Grain / yard',function(v){return v.w/v.l*14.111},2]]},
+ prod:{t:'Production (kg)',
+  fl:[['sp','Delivery speed (m/min)'],['ne','Sliver hank (Ne)'],['ef','Efficiency (%)']],
+  out:[['kg / hour',function(v){return v.sp*60*(590.5/v.ne)/1e6*v.ef/100},2],['kg / 8 ghante',function(v){return v.sp*60*(590.5/v.ne)/1e6*v.ef/100*8},1],['kg / 24 ghante',function(v){return v.sp*60*(590.5/v.ne)/1e6*v.ef/100*24},1]]},
+ prodSp:{t:'Production (per spindle aur machine)',
+  fl:[['sp','Front roller delivery (m/min)'],['ne','Roving hank (Ne)'],['ef','Efficiency (%)'],['n','Machine ke spindles']],
+  out:[['gram / spindle / hour',function(v){return v.sp*(590.5/v.ne)/1000*60*v.ef/100},1],['kg / machine / hour',function(v){return v.sp*(590.5/v.ne)/1000*60*v.ef/100*v.n/1000},2],['kg / machine / 24 ghante',function(v){return v.sp*(590.5/v.ne)/1000*60*v.ef/100*v.n/1000*24},1]]},
+ waste:{t:'Waste %',
+  fl:[['i','Input (kg)'],['w','Waste (kg)']],
+  out:[['Waste %',function(v){return v.w/v.i*100},2],['Yield %',function(v){return 100-v.w/v.i*100},2]]},
+ noil:{t:'Noil %',
+  fl:[['i','Feed (kg)'],['w','Noil (kg)']],
+  out:[['Noil %',function(v){return v.w/v.i*100},2],['Combed sliver %',function(v){return 100-v.w/v.i*100},2]]},
+ clean:{t:'Cleaning efficiency',
+  fl:[['a','Trash % in feed'],['b','Trash % in delivery']],
+  out:[['Cleaning efficiency %',function(v){return (v.a-v.b)/v.a*100},2]]},
+ blend:{t:'Blend % (mixing ratio)',
+  fl:[['a','Cotton / Component A (kg)'],['b','Component B (kg)'],['c','Component C (kg, ho to)']],
+  out:[['A %',function(v){return v.a/(z(v.a)+z(v.b)+z(v.c))*100},1],['B %',function(v){return v.b/(z(v.a)+z(v.b)+z(v.c))*100},1],['C %',function(v){return isNaN(v.c)?NaN:v.c/(z(v.a)+z(v.b)+z(v.c))*100},1]]},
+ wavg:{t:'Mix ka average (weighted)',
+  fl:[['q1','Lot 1 quantity'],['v1','Lot 1 value'],['q2','Lot 2 quantity'],['v2','Lot 2 value'],['q3','Lot 3 quantity'],['v3','Lot 3 value']],
+  out:[['Mix average',function(v){return (z(v.q1)*z(v.v1)+z(v.q2)*z(v.v2)+z(v.q3)*z(v.v3))/(z(v.q1)+z(v.q2)+z(v.q3))},3],['Total quantity',function(v){return z(v.q1)+z(v.q2)+z(v.q3)},1]]},
+ tm:{t:'Twist (TPI) aur TM',
+  fl:[['ne','Hank / Count (Ne)'],['tm','TM (TPI nikalne ke liye)'],['tpi','TPI (TM nikalne ke liye)']],
+  out:[['TPI (TM se)',function(v){return v.tm*Math.sqrt(v.ne)},2],['TM (TPI se)',function(v){return v.tpi/Math.sqrt(v.ne)},2]]},
+ conLen:{t:'Cone mein yarn ki length',
+  fl:[['g','Cone ka weight (gram)'],['ne','Count (Ne)']],
+  out:[['Length (meter)',function(v){return v.g*v.ne/0.5905},0],['Length (km)',function(v){return v.g*v.ne/0.5905/1000},2]]},
+ conProd:{t:'Winding production',
+  fl:[['sp','Winding speed (m/min)'],['ne','Count (Ne)'],['ef','Efficiency (%)'],['dr','Winding drums / heads']],
+  out:[['kg / hour (poori machine)',function(v){return v.sp*60*(0.5905/v.ne)/1000*v.ef/100*v.dr},2],['kg / 24 ghante',function(v){return v.sp*60*(0.5905/v.ne)/1000*v.ef/100*v.dr*24},1]]},
+ cuts:{t:'Cuts / breaks per 100 km',
+  fl:[['c','Total cuts / breaks'],['km','Total yarn (km)']],
+  out:[['Cuts / 100 km',function(v){return v.c*100/v.km},2]]},
+ pack:{t:'Bags / cartons ka hisaab',
+  fl:[['cw','Ek cone ka weight (kg)'],['cb','Ek bag mein cones'],['tk','Total production (kg)']],
+  out:[['Ek bag ka weight (kg)',function(v){return v.cw*v.cb},2],['Total bags',function(v){return v.tk/(v.cw*v.cb)},1],['Total cones',function(v){return v.tk/v.cw},0]]},
+ labCount:{t:'Count nikalna (sample se)',
+  fl:[['l','Sample length (meter)'],['w','Sample weight (gram)']],
+  out:[['Count (Ne)',function(v){return 0.5905*v.l/v.w},2],['Tex',function(v){return v.w/v.l*1000},2]]},
+ lea:{t:'Lea count aur CSP',
+  fl:[['w','Ek lea ka weight (gram)'],['s','Lea strength (lb)'],['ne','Count (Ne) (CSP ke liye)']],
+  out:[['Count (Ne)',function(v){return 64.8/v.w},2],['CSP',function(v){return v.ne*v.s},0]]},
+ cv:{t:'CV % (unevenness)',
+  fl:[['sd','Standard deviation'],['m','Mean (average)']],
+  out:[['CV %',function(v){return v.sd/v.m*100},2]]},
+ moist:{t:'Moisture regain / content',
+  fl:[['wet','Wet (original) weight'],['dry','Oven-dry weight']],
+  out:[['Moisture regain %',function(v){return (v.wet-v.dry)/v.dry*100},2],['Moisture content %',function(v){return (v.wet-v.dry)/v.wet*100},2]]},
+ twist:{t:'Twist test (TPI)',
+  fl:[['t','Twists ginti'],['l','Test length (inch)']],
+  out:[['TPI',function(v){return v.t/v.l},2]]},
+ ipi:{t:'IPI',
+  fl:[['n','Neps (+200%)'],['k','Thick places (+50%)'],['t','Thin places (−50%)']],
+  out:[['IPI (per km)',function(v){return z(v.n)+z(v.k)+z(v.t)},0]]},
+ count:{t:'Count conversion',
+  fl:[['v','Value']],sel:true,
+  out:[['Ne',function(v){return fromNe(toNe(v.v,v.sys)).ne},2],['Tex',function(v){return fromNe(toNe(v.v,v.sys)).tex},2],['Denier',function(v){return fromNe(toNe(v.v,v.sys)).den},1],['Nm',function(v){return fromNe(toNe(v.v,v.sys)).nm},2]]}
+};
+
+var DEPTS=[
+ {id:'mixing',name:'Mixing',ico:'🧺',c:'#7c3aed',
+  about:'Alag alag lots aur bales ko ek recipe ke mutabiq mila kar ek jaisi quality ka mix tayyar karna.',
+  flow:['Bale selection','HVI data','Laydown','Bale plucker'],
+  work:'Cotton ke har lot ki fibre properties (micronaire, staple length, strength, trash) thori thori mukhtalif hoti hain. Mixing department in lots ko aise mila-ta hai ke dhaga banane tak quality ek jaisi rahe, aur cost bhi qabu mein rahe. Mixing ki kharabi baad mein shade/count variation aur dhaare ki ghairham-warai ban kar nazar aati hai.',
+  parts:[['Bale laydown','Bales ko ek tarteeb se lagana taake plucker har dafa har lot se thora thora maal utha-e.'],['HVI / fibre report','Har lot ki micronaire, length, strength ka record. Mix isi data par banta hai.'],['Mixing recipe','Kaun sa lot kitne % mein, yeh likhi hui recipe. Isi ko follow karna zaroori hai.'],['Bale plucker (opener)','Bales se chhote chhote tufts utha kar blow room ko deta hai.'],['Blend ratio','Cotton + polyester jaisi blend ka % ratio. Weight ke hisaab se set hota hai.'],['Conditioning / godown','Bales ko mausam ke mutabiq rakhna taake nami aur gandagi ka masla na ho.']],
+  tips:['Naya lot achanak lagane ke bajaye dheere dheere (gradual) mila-en.','Har lot ki HVI report check karke recipe banayein.','Laydown mein bales ki tarteeb aur height barabar rakhein.','Mix ka average (micronaire / length) calculator se check karein.'],
+  calcs:['wavg','blend']},
+ {id:'blow',name:'Blow Room',ico:'🌬️',c:'#0369a1',
+  about:'Bales ko khol kar tufts banana, gandagi (trash, dust, beej) nikalna aur achhi tarah mix karna.',
+  flow:['Bale plucker','Pre-cleaner','Multi-mixer','Fine cleaner','Dust removal','Chute feed'],
+  work:'Cotton bales mein dabi hoti hai aur is mein patte, beej, dust aur chhoti shaakhen hoti hain. Blow room is ko chhote chhote tukron mein khol kar machines ki hawa aur beaters se gandagi alag karta hai, phir saaf maal card ko deta hai. Zyada tez beating se fibre toot-ta hai, kam ho to safai kam hoti hai.',
+  parts:[['Bale plucker','Bales se tufts utha kar line mein bhejta hai.'],['Pre-cleaner','Pehli safai: bari gandagi aur beej alag karta hai.'],['Multi-mixer','Maal ko mix karta hai taake ek jaisi quality ban jaye.'],['Fine opener / cleaner','Tufts ko aur chhota karke barik gandagi nikalta hai.'],['Foreign matter separator','Plastic, kapra, tinke jaisi cheezen nikalta hai (contamination).'],['Metal detector / magnet','Lohe ke tukre pakarta hai taake card ki wire kharab na ho.'],['Dust extractor / condenser','Dust aur hawa ko alag karta hai.'],['Chute feed','Saaf maal ko cards ko barabar feed karta hai.']],
+  tips:['Beater speed aur waste % ka record rakhein.','Magnet / metal detector rozana check karein.','Hawa (suction) aur filters saaf rakhein.','Nami zyada ho to cleaning kharab hoti hai, humidity dekhein.'],
+  calcs:['waste','clean']},
+ {id:'card',name:'Carding',ico:'⚙️',c:'#c2410c',
+  about:'Tufts ko ek ek fibre mein khol kar parallel karna aur sliver banana. Neps aur dust yahan nikalte hain.',
+  flow:['Chute feed','Licker-in','Cylinder + Flats','Doffer','Calender rollers','Coiler (can)'],
+  work:'Card ko dhaga banane ka dil kaha jata hai. Is mein cylinder aur flats ke darmiyan tufts khul kar ek ek fibre ban jate hain, neps aur chhote fibres nikal jate hain, aur ek patla web ban kar rassi numa sliver mein badal jata hai jo cans mein jama hota hai.',
+  parts:[['Feed roller / plate','Maal ko licker-in ko control ke saath deta hai.'],['Licker-in (taker-in)','Tufts ko pehli dafa kholta hai aur bari gandagi girata hai.'],['Cylinder','Bara ghoomta hua drum jis par card clothing (wire) lagi hoti hai.'],['Revolving flats','Cylinder ke upar ghoomti patliyan jo neps aur chhote fibres pakarti hain.'],['Doffer','Cylinder se fibre utha kar web banata hai.'],['Calender rollers','Web ko sliver mein dabate hain.'],['Coiler','Sliver ko can mein gol gol bhar deta hai.'],['Auto leveller','Sliver ke wazan ko barabar rakhta hai.']],
+  tips:['Card clothing (wire) ki dhaar (grinding) waqt par karwayein.','Cylinder aur flats ki settings (gap) sahi rakhein.','Sliver ka wazan (hank) har shift check karein.','Flat strips aur waste ka record rakhein.'],
+  calcs:['hank','prod','draftHank','waste']},
+ {id:'comber',name:'Comber',ico:'✂️',c:'#0f766e',
+  about:'Chhote fibres (noil) aur neps nikal kar lambe, saaf, parallel fibres ka sliver banana (combed yarn ke liye).',
+  flow:['Card sliver','Lap former','Comber','Detaching rollers','Combed sliver'],
+  work:'Combed dhaga zyada saaf, mazboot aur chamakdar hota hai. Comber mein nipper fibres ko pakarta hai aur half-lap cylinder ki suiyan (needles) chhote fibres aur neps kheench kar noil bana deti hain. Noil % se pata chalta hai ke kitni safai hui.',
+  parts:[['Sliver lap / ribbon lap','Card ke slivers ko lap bana kar comber ko feed ke liye tayyar karta hai.'],['Nipper (cushion plate + knife)','Lap ka sira pakarta hai taake combing ho sake.'],['Half-lap cylinder','Needles wala hissa jo chhote fibres aur neps ko kanghi karta hai.'],['Top comb','Doosri taraf se fibres ki kanghi karta hai.'],['Detaching rollers','Saaf fibres ko aage khencte aur jorte hain.'],['Noil suction','Nikla hua noil (waste) hawa se kheench leta hai.'],['Drafting / coiler','Combed web ko sliver bana kar can mein deta hai.']],
+  tips:['Noil % ko apne target ke mutabiq rakhein.','Top comb ki suiyan toot-ne ya tedi hone par badlein.','Feed per nip aur detaching ki setting ka khayal rakhein.','Lap ki quality achhi ho to comber ki performance behtar hoti hai.'],
+  calcs:['noil','hank','draftHank']},
+ {id:'drawing',name:'Drawing',ico:'📏',c:'#4d7c0f',
+  about:'Kayi slivers ko mila (doubling) aur kheench (draft) kar ke sliver ko yaksan aur parallel banana. Breaker drawing.',
+  flow:['Card / Comber cans','Creel','Drafting rollers','Trumpet','Calender','Coiler'],
+  work:'Drawing mein 6 se 8 slivers aam taur par ek saath mila kar kheenche jate hain. Doubling se sliver ki ghairham-warai kam hoti hai, aur draft se fibres seedhe (parallel) hote hain. Is se aage ke passage ki quality ka daaromadar yahin par hai.',
+  parts:[['Creel (can feed)','Cans se slivers ko rollers tak le jata hai.'],['Drafting rollers','Slivers ko kheench kar patla karte hain. Setting staple length ke mutabiq.'],['Top roller pressure','Fibres ko rollers mein pakar kar rakhta hai.'],['Trumpet / condenser','Draft hue web ko sameta kar sliver banata hai.'],['Calender rollers','Sliver ko dabate hain.'],['Coiler','Sliver ko can mein bharta hai.'],['Stop motions / sliver monitor','Sliver toot-ne ya ukhad jane par machine rok deta hai.']],
+  tips:['Rollers ki setting staple length ke mutabiq rakhein.','Roller aur top roller saaf rakhein (lapet na jamne dein).','Doubling poori ho: koi sliver missing na ho.','Hank aur CV% waqt par check karein.'],
+  calcs:['draftHank','draftSpeed','hank','prod']},
+ {id:'finisher',name:'Finisher',ico:'🏁',c:'#be123c',
+  about:'Aakhri drawing passage. Sliver ki barabri (evenness) aur final hank yahan tay hoti hai.',
+  flow:['Breaker sliver','Finisher creel','Auto leveller','Drafting','Coiler'],
+  work:'Finisher drawing aksar auto-leveller ke saath hoti hai jo sliver ka wazan lagatar naap kar draft ko khud adjust karta hai. Is ka kaam sliver ko aise barabar bana-na hai ke simplex / ring frame mein dhaga ya roving yaksan bane. (Is department ko "Finisher" samjha gaya hai.)',
+  parts:[['Creel','Breaker drawing ke cans yahan se feed hote hain.'],['Sensing rollers','Aane wale sliver ki motai naap-te hain.'],['Auto leveller','Naap ke mutabiq draft badal kar sliver barabar rakhta hai.'],['Drafting system','Final draft deta hai.'],['Trumpet / condenser','Sliver ko sameta hai.'],['Coiler','Sliver ko can mein bharta hai.'],['Sliver monitor','Motai ya wazan hadd se bahar ho to machine rok-ta hai.']],
+  tips:['Leveller ki calibration waqt par check karein.','Hank (wazan) aur CV% ka record rakhein.','Dusre passage ke slivers mix na hone dein (lot ki pehchan).','Rollers aur sensor saaf rakhein.'],
+  calcs:['hank','draftHank','prod','draftSpeed']},
+ {id:'simplex',name:'Simplex',ico:'🎡',c:'#0e7490',
+  about:'Sliver ko patla kar ke halka sa twist dena aur roving bobbin banana (ring frame ka feed).',
+  flow:['Finisher sliver','Creel','Drafting','Flyer','Roving bobbin'],
+  work:'Ring frame seedha sliver se dhaga nahi bana sakta, is liye sliver pehle roving mein badla jata hai. Simplex (roving frame) sliver ko draft karta hai, halka twist deta hai aur flyer ke zariye bobbin par lapet-ta hai. (Yeh department aap ki list mein nahi tha, process poora karne ke liye add kiya hai.)',
+  parts:[['Creel','Sliver cans / bobbin ka feed.'],['Drafting system','Sliver ko patla karta hai.'],['Flyer','Roving ko twist deta hai aur bobbin par lapetne mein madad karta hai.'],['Bobbin','Roving ka package jo ring frame ko jata hai.'],['Spindle','Flyer / bobbin ko ghumane wala hissa.'],['Cone drums / building motion','Bobbin par roving ki tah ki tension aur lapetne ki speed tay karte hain.'],['Top arm / weighting','Rollers par dabao dalta hai.']],
+  tips:['Roving ki tension barabar rakhein (na dheeli, na khichi hui).','Flyer aur presser saaf aur durust rakhein.','TM roving ke liye ring se kam rakha jata hai: apne mill ka standard follow karein.','Roving hank check karte rahein.'],
+  calcs:['draftHank','tm','hank','prodSp']},
+ {id:'ring',name:'Ring Frame',ico:'🧵',c:'#b45309',
+  about:'Roving ko kheench kar twist de kar dhaga (yarn) banana aur bobbin par lapetna.',
+  flow:['Roving bobbin','Creel','Drafting system','Lappet / yarn guide','Traveller + Ring','Spindle bobbin'],
+  work:'Ring frame mein roving drafting system se patli hoti hai, phir traveller aur spindle ke zariye twist leti hai aur bobbin par lapet jati hai. Count, twist (TPI), strength aur production yahin tay hoti hai.',
+  parts:null,
+  tips:['Traveller ko waqt par badlein, ghise hue traveller se breakage barhti hai.','Ring ki halat aur traveller ka sahi match rakhein.','Drafting zone aur aprons saaf rakhein.','Spindle ki oiling aur tape tension check karein.'],
+  calcs:[]},
+ {id:'autocone',name:'Auto Cone',ico:'🧶',c:'#1d4ed8',
+  about:'Ring bobbins se bara cone banana, yarn ke faults kaat kar jorna aur saaf yarn dena.',
+  flow:['Ring bobbin','Tension','Clearer','Splicer','Waxing','Cone'],
+  work:'Auto cone (winding) ring frame ke chhote bobbins ko bare cones mein badalta hai. Raste mein electronic clearer motay, patle aur neps jaise faults kaat deta hai aur splicer dhaga bina gaanth ke jor-ta hai.',
+  parts:[['Bobbin feed / magazine','Ring bobbins ko winding head tak pohanchata hai.'],['Tension device','Dhaga ki tension barabar rakhta hai.'],['Yarn clearer','Motay, patle aur neps nikalta hai.'],['Splicer','Kate hue dhaga ko hawa se jor-ta hai (gaanth ke bina).'],['Waxing unit','Knitting ke liye yarn par moom lagata hai.'],['Grooved drum','Cone ko ghumata hai aur dhaga ko left-right traverse karta hai.'],['Cone cradle','Cone ko pakar kar drum se lagata hai.'],['Suction arm / doffer','Dhaga dhoond kar jorna aur tayyar cone utarna.']],
+  tips:['Clearer ki settings customer ki demand ke mutabiq rakhein.','Splice ki quality (taqat) waqt par check karein.','Cone ki density aur shakal dekhte rahein.','Bobbin mein bacha hua yarn (waste) kam rakhein.'],
+  calcs:['conProd','conLen','cuts','count']},
+ {id:'packing',name:'Packing',ico:'📦',c:'#a21caf',
+  about:'Cones ka wazan check kar ke saaf tareeqe se pack karna aur label lagana.',
+  flow:['Cone inspection','Weighing','Poly bag','Carton / bag','Label','Store'],
+  work:'Packing mein cones ko nazar se dekha jata hai (ganda, tootay hue ya galat shakal wale alag), wazan hota hai, bag ya carton mein bhar kar count, lot aur wazan ka label lagta hai. Achhi packing se yarn nami aur dhool se bachta hai.',
+  parts:[['Cone inspection','Ganda ya kharab cone alag karna.'],['Weighing scale','Cones ya bag ka wazan (tolerance ke andar).'],['Poly bag / wrap','Dhool aur nami se bachata hai.'],['Carton / bag','Bahar ki packing, tay shuda tadad ke cones ke saath.'],['Label / lot marking','Count, lot number, wazan, tareekh.'],['Pallet / storage','Sahi tarteeb se stack karna aur khushk jagah rakhna.']],
+  tips:['Har bag par count aur lot ki sahi pehchan ho.','Wazan tolerance se bahar na ho.','Nami wali jagah par na rakhein.','Alag counts / lots ko mix na karein.'],
+  calcs:['pack','conLen']},
+ {id:'lab',name:'Lab',ico:'🔬',c:'#475569',
+  about:'Har department ki quality check karna: fibre, sliver, roving aur yarn ke tests.',
+  flow:['Fibre test','Sliver / roving test','Yarn test','Report'],
+  work:'Lab mill ki aankh hai. Yahan fibre (HVI), sliver / roving ki hank, yarn ki count, taqat (strength), twist, barabri (CV%), IPI aur nami ke tests hote hain. In ke nateeje se production ko theek kiya jata hai.',
+  parts:[['HVI / fibre test','Micronaire, length, strength ka test.'],['Count / lea test','Yarn ki count aur lea strength (CSP).'],['Evenness tester','Yarn ki barabri (U% / CV%) aur IPI.'],['Twist tester','Yarn mein TPI naapta hai.'],['Moisture / regain','Nami ka % (oven-dry se).'],['Trash / waste analysis','Gandagi aur waste ka hisaab.'],['Conditioning room','Test ke liye standard hawa (temperature, nami).']],
+  tips:['Test se pehle sample ko standard conditions mein rakhein.','Sample ki tadad kaafi rakhein taake average sahi aaye.','Record rakhein taake trend nazar aaye.','Result ghalat lage to dobara test karein.'],
+  calcs:['labCount','lea','cv','twist','moist','ipi','count']},
+ {id:'ac',name:'AC Plant',ico:'❄️',c:'#0284c7',
+  about:'Hall ka temperature aur nami (humidity) qabu mein rakhna. Spinning mein yehi dhaage ki quality bachata hai.',
+  flow:['Fresh + return air','Filter','Air washer / spray','Eliminator','Supply fan','Ducts / hall'],
+  work:'Cotton aur dhaga nami par bohat asar leta hai. Agar hall mein hawa khushk ho to static, fluff aur dhaga toot-ta hai, aur zyada nami ho to rollers par lapet aur chipakna barhta hai. AC (humidification) plant hawa ko thanda aur nami wali bana kar ducts se hall mein bhejta hai, aur wapas aayi hawa ko dobara saaf karta hai.',
+  parts:[['Air washer / spray chamber','Pani ke nozzles se hawa mein nami aur thandak daalta hai.'],['Spray nozzles','Barik pani chhidakte hain. Band hone par nami kam ho jati hai.'],['Eliminator','Hawa ke saath bahne wale pani ke qatre rok-ta hai.'],['Supply fan','Taiyar hawa ko ducts se hall mein bhejta hai.'],['Return air fan / ducts','Hall se gandi hawa wapas plant tak le jata hai.'],['Filters / waste removal','Fluff aur dust ko hawa se alag karte hain.'],['Dampers','Fresh aur return hawa ka tanasub tay karte hain.'],['Humidistat / psychrometer','Nami aur temperature naapte hain (dry bulb, wet bulb).'],['Water pump / chiller','Pani ko thanda kar ke nozzles tak pohanchate hain.']],
+  tips:['Har department ki nami aur temperature apne mill ke standard ke mutabiq rakhein (aam taur par spinning mein 50 se 65% RH).','Nozzles aur eliminators ko saaf rakhein, jam jane se hawa kharab hoti hai.','Dry aur wet bulb ka rozana record rakhein.','Filters aur return duct mein fluff jama na hone dein.'],
+  calcs:['dep','ach','temp']},
+ {id:'rc',name:'RC (Cot Buffing)',ico:'🔧',c:'#854d0e',
+  about:'Rollers par chadhe rubber cots ko buff (ghisai) karke barabar, saaf aur sahi diameter ka banana.',
+  flow:['Cot nikalna','Check','Buffing','Diameter / hardness','Refitting','Drafting zone'],
+  work:'Rubber cot dhaage ke fibres ko pakarte hain. Waqt ke saath cot par ghisaw, gaddhe aur chamak aa jati hai, jis se draft kharab ho aur dhaga unwar bane. RC (roller covering) section cots ko buffing machine par halka sa ghis kar dobara barabar surface deta hai, taake cot dobara kaam karne ke qabil ho jaye.',
+  parts:[['Buffing machine','Cot ko ghoomte hue stone ya emery se ghista hai.'],['Grinding stone / emery paper','Cot ki upar ki sakht tah utarta hai. Grit sahi chunna zaroori.'],['Mandrel / arbor','Cot ko machine par ghumane ke liye pakarta hai.'],['Diameter gauge / vernier','Buffing ke baad diameter naapta hai.'],['Hardness tester (Shore A)','Cot ki sakhti naapta hai.'],['Cot fitting tool','Naya ya buff kiya hua cot roller par chadhane ka aala.'],['Cot dressing','Cots par lagane wala liquid jo chipakne aur static kam karta hai.'],['Cot register','Har cot ki buffing ka record: kitni dafa buff hua.']],
+  tips:['Buffing ke baad diameter aur surface ki barabri check karein (tolerance apne mill ke mutabiq).','Haddh se zyada ghisai se cot patla ho jata hai, minimum diameter tak hi buff karein.','Garam hone ya jalne se bachayein, halka dabao aur thanda rakhein.','Har cot ke buffs ka record rakhein taake purane cots waqt par badle jayen.'],
+  calcs:['rcLife','rcCount']},
+ {id:'compressor',name:'Compressor',ico:'💨',c:'#15803d',
+  about:'Machines ke liye compressed air banana (auto cone ke splicer, cleaners, pneumatic parts wagera ke liye).',
+  flow:['Compressor','Aftercooler','Air dryer','Receiver tank','Filters','Pipeline'],
+  work:'Spinning mein kayi machines (jaise auto cone) compressed air se chalti hain. Compressor hawa ko dabata hai, aftercooler aur dryer is ka pani aur garmi nikalte hain, receiver tank is ko jama rakhta hai, aur pipeline se machines tak pohanchata hai.',
+  parts:[['Compressor (screw / piston)','Hawa ko dabata hai. Mill mein aksar screw type hota hai.'],['Aftercooler','Garam compressed hawa ko thanda karta hai.'],['Air dryer','Hawa ki nami nikalta hai taake pipeline mein pani na jame.'],['Air receiver tank','Hawa jama rakhta hai aur pressure ko mustaqil rakhta hai.'],['Filters','Tel aur dust ko hawa se alag karte hain.'],['Pressure gauge / switch','Pressure dikhata aur compressor ko load / unload karta hai.'],['Safety valve','Pressure had se barhne par hawa nikaal deta hai.'],['Condensate drain','Jama hua pani nikalta hai.'],['Pipeline','Hawa ko machines tak le jati hai.']],
+  tips:['Pressure ko machines ki zaroorat ke mutabiq rakhein (mill ki requirement dekhein).','Pipeline ki leakage ko regular check karein, leak se bijli zaya hoti hai.','Oil level, filters aur drain waqt par check karein.','Receiver tank ka pani rozana nikaalein.'],
+  calcs:['leak','fill','press']}
+];
+
+// ---- rendering ----
+var cur=null,subtab='info';
+(function(){
+  DEPTS.forEach(function(d,i){
+    var b=el('button','tile');b.type='button';b.style.setProperty('--dc',d.c);
+    b.appendChild(el('span','no',String(i+1)));b.appendChild(el('span','ico',d.ico));
+    b.appendChild(el('b',null,d.name));b.appendChild(el('span',null,'Information + Calculators'));
+    b.addEventListener('click',function(){location.hash=d.id;route()});
+    $('tiles').appendChild(b);
+  });
+})();
+
+function buildCalcs(d){
+  var box=$('genCalc');box.textContent='';
+  d.calcs.forEach(function(k){
+    var c=G[k];if(!c)return;var p=d.id+'-'+k;
+    var card=el('div','calc');card.appendChild(el('h3',null,c.t));
+    
+    var fl=el('div','fields');
+    c.fl.forEach(function(x){
+      var l=el('label',null,x[1]);var i=el('input');i.type='number';i.step='any';i.id=p+'-'+x[0];i.placeholder='likhein';
+      l.appendChild(i);fl.appendChild(l);
+    });
+    if(c.sel){
+      var l=el('label',null,'System');var s=el('select');s.id=p+'-sys';
+      [['ne','Ne (English)'],['tex','Tex'],['den','Denier'],['nm','Nm (Metric)']].forEach(function(o){var op=el('option',null,o[1]);op.value=o[0];s.appendChild(op)});
+      l.appendChild(s);fl.appendChild(l);
+    }
+    card.appendChild(fl);
+    var out=el('div','out');var spans=[];
+    c.out.forEach(function(o){var w=el('div');var b=el('b',null,'-');w.appendChild(b);w.appendChild(el('span',null,o[0]));out.appendChild(w);spans.push(b)});
+    card.appendChild(out);
+    function calc(){
+      var v={};c.fl.forEach(function(x){v[x[0]]=parseFloat($(p+'-'+x[0]).value)});
+      if(c.sel)v.sys=$(p+'-sys').value;
+      c.out.forEach(function(o,j){
+        var any=c.fl.some(function(x){return !isNaN(v[x[0]])});
+        var r=any?o[1](v):NaN;spans[j].textContent=fmt(r,o[2]);
+      });
+    }
+    card.addEventListener('input',calc);card.addEventListener('change',calc);
+    box.appendChild(card);
+  });
+}
+
+function setSub(s){
+  subtab=s;
+  $('paneInfo').hidden=s!=='info';$('paneCalc').hidden=s!=='calc';
+  $('tInfo').setAttribute('aria-selected',s==='info');$('tCalc').setAttribute('aria-selected',s==='calc');
+  window.scrollTo(0,0);
+}
+function openDept(d){
+  cur=d;
+  document.documentElement.style.setProperty('--dc',d.c);
+  $('dept').style.setProperty('--dc',d.c);
+  $('dIco').textContent=d.ico;$('dName').textContent=d.name;$('dAbout').textContent=d.about;
+  var fl=$('dFlow');fl.textContent='';d.flow.forEach(function(x){fl.appendChild(el('li',null,x))});
+  $('dWork').textContent=d.work;
+  var pg=$('dParts');pg.textContent='';
+  (d.parts||PARTS).forEach(function(p){var c=el('div','part');c.appendChild(el('h3',null,p[0]));c.appendChild(el('p',null,p[1]));pg.appendChild(c)});
+  var tp=$('dTips');tp.textContent='';d.tips.forEach(function(t){tp.appendChild(el('li',null,t))});
+  var isRing=d.id==='ring';
+  $('ringCalc').hidden=!isRing;$('genCalc').hidden=isRing;
+  if(!isRing)buildCalcs(d);
+  setSub('info');
+}
+function show(name){
+  var d=null;DEPTS.forEach(function(x){if(x.id===name)d=x});
+  if(d){$('home').hidden=true;$('dept').hidden=false;openDept(d)}
+  else{$('dept').hidden=true;$('home').hidden=false;document.documentElement.style.setProperty('--dc','#4f46e5');window.scrollTo(0,0)}
+}
+function route(){show(location.hash.slice(1))}
+$('back').addEventListener('click',function(){location.hash='';show('')});
+$('tInfo').addEventListener('click',function(){setSub('info')});
+$('tCalc').addEventListener('click',function(){setSub('calc')});
+window.addEventListener('hashchange',route);
+
+// ---- Ring Frame calculators (mill-specific) ----
+function calcAll(){
+  $('d-res').textContent=fmt(totalDraft(num('d-out'),num('d-in'),num('d-k')),2);
+  $('d-base').textContent=fmt(draft(num('d-in'),num('d-out')),2);
+  $('t-tpi').textContent=fmt(tpi(num('t-ne'),num('t-tm')),2);
+  $('t-tm-out').textContent=fmt(tmFrom(num('t-ne'),num('t-tpi-in')),2);
+  var del=delivery(num('s-rpm'),num('s-tpi'));
+  $('s-del').textContent=fmt(del,1);
+  $('s-fr').textContent=fmt(frontRpm(del,num('s-dia')),0);
+  var g=prodGramPerSpindleHr(num('p-rpm'),num('p-tpi'),num('p-ne'),num('p-eff'));
+  $('p-ops').textContent=fmt(ops(num('p-rpm'),num('p-tpi'),num('p-ne'),num('p-eff')),2);
+  $('p-g').textContent=fmt(g,2);
+  $('p-kg').textContent=fmt(g*24*num('p-sp')/1000,1);
+  var b8=bags8(num('o-ops'),num('o-sp'),1600);
+  var bs=b8*num('o-hrs')/8;
+  $('o-b8').textContent=fmt(b8,2);$('o-bs').textContent=fmt(bs,2);
+  $('o-bt').textContent=fmt(bs*num('o-shifts'),2);$('o-b24').textContent=fmt(b8*3,2);
+  var own=parseFloat($('o-own').value), base=isFinite(own)?own:bs, cpb=num('o-cpb');
+  $('o-cone').textContent=fmt(base*cpb,2);
+  $('o-conet').textContent=fmt(base*num('o-shifts')*cpb,2);
+  $('b-res').textContent=fmt(breakage(num('b-e'),num('b-sp'),num('b-min')),2);
+  $('l-ans').textContent=fmt(lenAnswer(num('l-ne')),5);
+  $('l-len').textContent=fmt(lengthM(num('l-g'),num('l-ne')),1);
+  var ia=[num('i-n'),num('i-k'),num('i-t')];
+  $('i-ipi').textContent=ia.every(isNaN)?'-':fmt(ipiSum(ia[0]||0,ia[1]||0,ia[2]||0),0);
+  var ne=toNe(num('k-val'),$('k-sys').value), c=fromNe(ne);
+  $('k-ne').textContent=fmt(c.ne,2);$('k-tex').textContent=fmt(c.tex,2);
+  $('k-den').textContent=fmt(c.den,1);$('k-nm').textContent=fmt(c.nm,2);
+}
+$('o-use').onclick=function(){
+  var v=ops(num('p-rpm'),num('p-tpi'),num('p-ne'),num('p-eff'));
+  if(isFinite(v)){$('o-ops').value=(Math.round(v*100)/100);calcAll()}
+};
+document.querySelectorAll('#ringCalc input,#ringCalc select').forEach(function(e){e.addEventListener('input',calcAll)});
+calcAll();
+
+route();
+
+// ---- Install to home screen (works when hosted on https) ----
+(function(){
+  var ev=null,box=$('inst');
+  var web=/^https?:/.test(location.protocol);
+  var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+  if(web&&'serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js')['catch'](function(){})}catch(e){}}
+  var dismissed=false;try{dismissed=sessionStorage.getItem('ss_inst_x')==='1'}catch(e){}
+  if(!web||standalone||dismissed)return;
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;box.hidden=false});
+  if(ios){$('instTxt').textContent='iPhone par: Safari ke Share button se "Add to Home Screen" chunein.';$('instGo').hidden=true;box.hidden=false}
+  $('instGo').addEventListener('click',function(){
+    if(ev){ev.prompt();ev=null;box.hidden=true}
+    else{$('instTxt').textContent='Chrome menu (⋮) kholein aur "Add to Home screen" / "Install app" chunein.'}
+  });
+  $('instX').addEventListener('click',function(){box.hidden=true;try{sessionStorage.setItem('ss_inst_x','1')}catch(e){}});
+})();
+</script>
+
+<script>
+var RFG_SECRET="f602104f48b50b9d846c25bed5b3caeb";
+/*CRYPTO-START*/
+var RFG_H=null,RFG_K=null;
+function rfgInit(){
+  if(RFG_K)return;
+  RFG_H=[];RFG_K=[];
+  function frac(x){return Math.floor((x-Math.floor(x))*4294967296)|0}
+  var p=2,n=0;
+  while(n<64){
+    var pr=true;for(var d=2;d*d<=p;d++){if(p%d===0){pr=false;break}}
+    if(pr){if(n<8)RFG_H[n]=frac(Math.pow(p,0.5));RFG_K[n]=frac(Math.pow(p,1/3));n++}
+    p++;
+  }
+}
+function sha256(m){
+  rfgInit();
+  var l=m.length,nb=((l+9+63)>>6)<<6,w=new Uint8Array(nb);
+  w.set(m);w[l]=0x80;
+  var bits=l*8;
+  w[nb-4]=(bits>>>24)&255;w[nb-3]=(bits>>>16)&255;w[nb-2]=(bits>>>8)&255;w[nb-1]=bits&255;
+  var s=RFG_H.slice(),W=new Array(64),i,o;
+  for(o=0;o<nb;o+=64){
+    for(i=0;i<16;i++)W[i]=(w[o+4*i]<<24)|(w[o+4*i+1]<<16)|(w[o+4*i+2]<<8)|w[o+4*i+3];
+    for(i=16;i<64;i++){
+      var a=W[i-15],b=W[i-2];
+      var s0=((a>>>7)|(a<<25))^((a>>>18)|(a<<14))^(a>>>3);
+      var s1=((b>>>17)|(b<<15))^((b>>>19)|(b<<13))^(b>>>10);
+      W[i]=(W[i-16]+s0+W[i-7]+s1)|0;
+    }
+    var A=s[0],B=s[1],C=s[2],D=s[3],E=s[4],F=s[5],G=s[6],H=s[7];
+    for(i=0;i<64;i++){
+      var S1=((E>>>6)|(E<<26))^((E>>>11)|(E<<21))^((E>>>25)|(E<<7));
+      var ch=(E&F)^(~E&G);
+      var t1=(H+S1+ch+RFG_K[i]+W[i])|0;
+      var S0=((A>>>2)|(A<<30))^((A>>>13)|(A<<19))^((A>>>22)|(A<<10));
+      var mj=(A&B)^(A&C)^(B&C);
+      var t2=(S0+mj)|0;
+      H=G;G=F;F=E;E=(D+t1)|0;D=C;C=B;B=A;A=(t1+t2)|0;
+    }
+    s[0]=(s[0]+A)|0;s[1]=(s[1]+B)|0;s[2]=(s[2]+C)|0;s[3]=(s[3]+D)|0;
+    s[4]=(s[4]+E)|0;s[5]=(s[5]+F)|0;s[6]=(s[6]+G)|0;s[7]=(s[7]+H)|0;
+  }
+  var out=new Uint8Array(32);
+  for(i=0;i<8;i++){out[4*i]=(s[i]>>>24)&255;out[4*i+1]=(s[i]>>>16)&255;out[4*i+2]=(s[i]>>>8)&255;out[4*i+3]=s[i]&255}
+  return out;
+}
+function rfgBytes(str){return new TextEncoder().encode(str)}
+function hmac256(key,msg){
+  var k=key.length>64?sha256(key):key,ip=new Uint8Array(64),op=new Uint8Array(64),i;
+  for(i=0;i<64;i++){var kb=i<k.length?k[i]:0;ip[i]=kb^0x36;op[i]=kb^0x5c}
+  var inner=new Uint8Array(64+msg.length);inner.set(ip);inner.set(msg,64);
+  var ih=sha256(inner),outer=new Uint8Array(96);outer.set(op);outer.set(ih,64);
+  return sha256(outer);
+}
+function rfgNorm(id){return String(id||'').replace(/[^0-9a-fA-F]/g,'').toUpperCase().slice(0,12)}
+function rfgGroup(hex){return hex.replace(/(.{4})(?=.)/g,'$1-')}
+function rfgCode(deviceId){
+  var mac=hmac256(rfgBytes(RFG_SECRET),rfgBytes('RFG1|'+rfgNorm(deviceId))),h='';
+  for(var i=0;i<6;i++)h+=('0'+mac[i].toString(16)).slice(-2);
+  return rfgGroup(h.toUpperCase());
+}
+var RFG_EPOCH=20454; // days since 1970 for 2026-01-01
+function rfgToday(){return Math.floor(Date.now()/86400000)-RFG_EPOCH}
+function rfgCode2(deviceId,day){ // day 0..65535 ; 65535 = lifetime
+  var dh=('000'+day.toString(16)).slice(-4).toUpperCase();
+  var mac=hmac256(rfgBytes(RFG_SECRET),rfgBytes('RFG2|'+rfgNorm(deviceId)+'|'+dh)),h='';
+  for(var i=0;i<6;i++)h+=('0'+mac[i].toString(16)).slice(-2);
+  return rfgGroup((h+dh).toUpperCase());
+}
+// returns {ok:bool, day:int|null}
+function rfgCheck(deviceId,code){
+  var c=String(code||'').replace(/[^0-9a-fA-F]/g,'').toUpperCase();
+  if(c.length!==16)return {ok:false,day:null};
+  var day=parseInt(c.slice(12),16);
+  var want=rfgCode2(deviceId,day).replace(/-/g,'');
+  return {ok:want===c,day:day};
+}
+/*CRYPTO-END*/
+
+(function(){
+  function $(i){return document.getElementById(i)}
+  function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  function put(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  var id=rfgNorm(get('rfg_id'));
+  if(id.length!==12){
+    var h='';
+    try{var a=new Uint8Array(6);crypto.getRandomValues(a);for(var i=0;i<6;i++)h+=('0'+a[i].toString(16)).slice(-2)}
+    catch(e){for(var j=0;j<12;j++)h+=Math.floor(Math.random()*16).toString(16)}
+    id=h.toUpperCase();put('rfg_id',id);
+    if(get('rfg_id')!==id){
+      var fp=[navigator.userAgent,screen.width+'x'+screen.height,navigator.language,navigator.hardwareConcurrency,new Date().getTimezoneOffset()].join('|');
+      id=Array.prototype.map.call(sha256(rfgBytes(fp)).slice(0,6),function(b){return('0'+b.toString(16)).slice(-2)}).join('').toUpperCase();
+    }
+  }
+  var shown=rfgGroup(id);
+  // today, protected against moving the phone clock backwards
+  var today=rfgToday(),seen=parseInt(get('rfg_seen'),10);
+  if(!isNaN(seen)&&seen>today)today=seen;
+  put('rfg_seen',String(today));
+  // 0 = ok, 1 = invalid, 2 = expired
+  function status(code){
+    var r=rfgCheck(id,code);
+    if(!r.ok)return {s:1};
+    if(r.day===65535)return {s:0,left:-1};
+    if(today>r.day)return {s:2};
+    return {s:0,left:r.day-today+1};
+  }
+  function openApp(left){
+    $('lock').hidden=true;$('app').hidden=false;
+    var w=document.querySelector('.hero .wrap');
+    if(w){var d=document.createElement('div');d.className='by';d.style.marginLeft='8px';
+      d.textContent=left<0?'Lifetime access':('Baqi din: '+left);w.appendChild(d)}
+    if(typeof show==='function')show(location.hash.slice(1));
+  }
+  function showLock(msg){
+    $('lock').hidden=false;$('lockId').textContent=shown;
+    if(msg)$('lockErr').textContent=msg;
+  }
+  var saved=get('rfg_code'),st=saved?status(saved):{s:1};
+  if(st.s===0){openApp(st.left);return}
+  showLock(st.s===2&&saved?'Aap ki muddat khatam ho gayi hai. Naya code lene ke liye admin ko apna Device ID bhejein.':'');
+  $('lockCopy').addEventListener('click',function(){
+    var b=this;try{navigator.clipboard.writeText(shown).then(function(){b.textContent='Copied'},function(){b.textContent='ID ko select karke copy karein'})}catch(e){b.textContent='ID ko select karke copy karein'}
+  });
+  function go(){
+    var v=$('lockCode').value,r=status(v);
+    if(r.s===0){put('rfg_code',v);openApp(r.left)}
+    else if(r.s===2)$('lockErr').textContent='Is code ki muddat khatam ho chuki hai. Naya code lein.';
+    else $('lockErr').textContent='Code galat hai. Apna Device ID admin ko bhej kar naya code lein.';
+  }
+  $('lockGo').addEventListener('click',go);
+  $('lockCode').addEventListener('keydown',function(e){if(e.key==='Enter')go()});
+})();
+</script>
+</body>
+</html>
