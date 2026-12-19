@@ -34,8 +34,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .hero{background:linear-gradient(120deg,#4338ca 0%,#c026d3 52%,#f97316 100%);color:#fff;padding-block:max(22px,env(safe-area-inset-top,0px)) 26px;border-radius:0 0 28px 28px}
 .hero .logo{width:84px;height:84px;display:block;margin-bottom:10px}
 .hero h1{font-size:clamp(2rem,8vw,3.4rem);letter-spacing:.02em;line-height:1.05;text-transform:uppercase}
-.hero .by{display:inline-flex;align-items:center;gap:.5rem;margin-top:.7rem;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:.3rem .9rem;font-weight:700;letter-spacing:.08em;font-size:.85rem}
+.hero .by{display:inline-flex;align-items:center;gap:.5rem;margin-top:.7rem;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:.4rem 1.1rem;font-weight:800;letter-spacing:.08em;font-size:1.15rem}
 .hero .by i{font-style:normal;opacity:.85;font-weight:500;letter-spacing:.02em}
+.ustad{margin-top:22px;border-radius:18px;padding:16px;color:#fff;background:linear-gradient(135deg,#4338ca,#c026d3)}
+.ustad h3{margin:0 0 4px;font:800 1.25rem var(--font-head)}
+.ustad p{margin:0 0 10px;font-size:.85rem;opacity:.92}
+.ustad textarea{width:100%;box-sizing:border-box;font:inherit;font-size:1rem;padding:10px;border:0;border-radius:10px;min-height:70px;color:#111;background:#fff}
+.ustad button{margin-top:10px;width:100%;font:inherit;font-weight:800;font-size:1rem;padding:12px;border:0;border-radius:10px;background:#fbbf24;color:#3b1d00}
 .hero p{margin:.8rem 0 0;max-width:34rem;opacity:.95;font-size:.95rem}
 
 /* home tiles */
@@ -87,17 +92,17 @@ input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid 
 .note{font-size:.85rem;color:var(--muted)}
 .btn{font-weight:700;background:var(--dc);color:#fff;border:0;border-radius:8px;padding:.5rem 1rem}
 .btn.small{font-size:.85rem}
-#inst{position:fixed;left:0;right:0;bottom:30px;z-index:20;background:var(--surface);border-top:3px solid #c026d3;padding:10px max(16px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 -6px 18px rgba(0,0,0,.18)}
+#inst{position:fixed;left:0;right:0;bottom:52px;z-index:20;background:var(--surface);border-top:3px solid #c026d3;padding:10px max(16px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 -6px 18px rgba(0,0,0,.18)}
 #inst p{margin:0;flex:1 1 12rem;font-size:.88rem}
 #inst button{border:0;border-radius:8px;padding:.55rem 1rem;font-weight:700;background:#c026d3;color:#fff}
 #inst .x{background:transparent;color:var(--muted);border:1px solid var(--line)}
-.mqb{position:fixed;left:0;right:0;bottom:0;z-index:15;background:linear-gradient(90deg,#4338ca,#c026d3,#f97316);color:#fff;overflow:hidden;white-space:nowrap;padding:6px 0 max(6px,env(safe-area-inset-bottom,0px));font-weight:700;font-size:.85rem}
+.mqb{position:fixed;left:0;right:0;bottom:0;z-index:15;background:linear-gradient(90deg,#4338ca,#c026d3,#f97316);color:#fff;overflow:hidden;white-space:nowrap;padding:9px 0 max(9px,env(safe-area-inset-bottom,0px));font-weight:800;font-size:1.3rem;letter-spacing:.02em}
 .mqb .tr{display:inline-block;padding-left:100%;animation:mqm 26s linear infinite}
 .mqb a{color:#fff;text-decoration:none}
 @keyframes mqm{to{transform:translateX(-100%)}}
 @media (prefers-reduced-motion: reduce){.mqb .tr{animation:none;padding-left:12px}}
-body{padding-bottom:34px}
-.foot{text-align:center;color:var(--muted);font-size:.8rem;padding:0 0 28px}
+body{padding-bottom:60px}
+.foot{text-align:center;color:var(--muted);font-size:.95rem;padding:0 0 64px}
 .foot b{color:var(--fg);letter-spacing:.06em}
 
 #lock{max-width:440px;margin:0 auto;padding:max(24px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
@@ -136,6 +141,7 @@ body{padding-bottom:34px}
     <p>Mixing se Packing tak, har department ki maloomat aur calculators ek jagah.</p>
   </div></div>
   <main class="wrap">
+    <div class="ustad"><h3>&#129302; AI Ustad</h3><p>Apna sawal likhein, Google AI jawab dega (naye tab mein khulega).</p><textarea id="aiq" placeholder="Misal: Ring frame mein end breaks kyun barhte hain?"></textarea><button type="button" id="aigo">AI Ustad se poochein</button></div>
     <div class="tiles" id="tiles"></div>
     <p class="foot">Smart Spinning &middot; <b>IQTADAR HUSSAIN</b></p>
   </main>
@@ -584,6 +590,11 @@ var cur=null,subtab='info';
   });
 })();
 
+$('aigo').addEventListener('click',function(){
+  var q=($('aiq').value||'').trim();if(!q){$('aiq').focus();return}
+  var full=q+' (Jawab Roman Urdu mein do, textile spinning mill ke hisaab se, aasan lafzon mein.)';
+  window.open('https://www.google.com/search?udm=50&q='+encodeURIComponent(full),'_blank');
+});
 function buildCalcs(d){
   var box=$('genCalc');box.textContent='';
   d.calcs.forEach(function(k){
